@@ -7,7 +7,7 @@
 // state are the same picture.
 
 import { SCENE_W, SCENE_H, WALK_Y } from './state.js';
-import { HOTSPOTS } from './world.js';
+import { HOTSPOTS, nextStep } from './world.js';
 import { currentLine } from './dialogue.js';
 import { timeToDawn } from './state.js';
 
@@ -116,6 +116,7 @@ export function render(ctx, G, t) {
   drawGrandpa(ctx, s, t);
   drawLina(ctx, s, t);
   drawHotspotGlints(ctx, G, t);
+  drawHotspotLabels(ctx, G);
 
   // --- the lamp's light, when it burns ---
   if (lit) {
@@ -138,9 +139,9 @@ export function render(ctx, G, t) {
     ctx.restore();
   }
 
-  drawDialogueBar(ctx, s);
+  drawDialogueBar(ctx, G);
   drawSatchel(ctx, G);
-  drawTopBar(ctx, s);
+  drawTopBar(ctx, G);
   drawCursorLabel(ctx, G);
   if (dawn) drawWinPanel(ctx, s);
 }
@@ -622,7 +623,39 @@ function drawHotspotGlints(ctx, G, t) {
   }
 }
 
-function drawDialogueBar(ctx, s) {
+function drawHotspotLabels(ctx, G) {
+  // Every usable thing wears its name in plain sight — a new player
+  // should read the room like a map, not guess what the shapes are. The
+  // label sits on the far side of the glint star from the thing it names:
+  // below the star when the star is high in the room, above it when the
+  // star is low, so the pill never covers the thing itself.
+  const s = G.state;
+  ctx.font = '12px Georgia, serif';
+  for (const h of HOTSPOTS) {
+    if (h.hidden && h.hidden(G)) continue;
+    const gx = h.gx ?? h.x;
+    const gy = h.gy ?? (h.y - h.r * 0.72);
+    const ly = gy + (gy < 400 ? 22 : -22);
+    const w = ctx.measureText(h.name).width + 14;
+    const isHover = s.hover === h.id;
+    ctx.fillStyle = isHover ? 'rgba(16, 12, 20, 0.94)' : 'rgba(16, 12, 20, 0.72)';
+    rr(ctx, gx - w / 2, ly - 9, w, 18, 9);
+    ctx.fill();
+    if (isHover) {
+      ctx.strokeStyle = '#e8c85a';
+      ctx.lineWidth = 1.5;
+      rr(ctx, gx - w / 2, ly - 9, w, 18, 9);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#ffe9a8';
+    ctx.textAlign = 'center';
+    ctx.fillText(h.name, gx, ly + 4);
+    ctx.textAlign = 'left';
+  }
+}
+
+function drawDialogueBar(ctx, G) {
+  const s = G.state;
   const line = currentLine(s);
   ctx.fillStyle = 'rgba(16, 12, 20, 0.88)';
   rr(ctx, 40, 605, 1200, 92, 12);
@@ -632,11 +665,42 @@ function drawDialogueBar(ctx, s) {
   rr(ctx, 40, 605, 1200, 92, 12);
   ctx.stroke();
   if (!line) {
-    ctx.fillStyle = '#9a8a70';
+    // No one is talking — so the bar explains instead. Hovering a hotspot
+    // reads it out (name + what it is for); a held-up item reads its
+    // description; otherwise the bar says what to do next, so the goal is
+    // never lost just because the player clicked past Grandpa's first line.
+    if (s.hover) {
+      const h = HOTSPOTS.find((hh) => hh.id === s.hover);
+      if (h) {
+        ctx.fillStyle = '#e8c85a';
+        ctx.font = 'bold 16px Georgia, serif';
+        ctx.fillText(h.name, 64, 636);
+        ctx.fillStyle = '#f2ead8';
+        ctx.font = '19px Georgia, serif';
+        const lines = wrapText(ctx, h.blurb, 1150);
+        lines.forEach((ln, i) => ctx.fillText(ln, 64, 664 + i * 24));
+        return;
+      }
+    }
+    if (s.selected) {
+      const item = s.inventory.find((it) => it.id === s.selected);
+      if (item) {
+        ctx.fillStyle = '#e8c85a';
+        ctx.font = 'bold 16px Georgia, serif';
+        ctx.fillText(item.name, 64, 636);
+        ctx.fillStyle = '#f2ead8';
+        ctx.font = '19px Georgia, serif';
+        const lines = wrapText(ctx, item.desc, 1150);
+        lines.forEach((ln, i) => ctx.fillText(ln, 64, 664 + i * 24));
+        return;
+      }
+    }
+    ctx.fillStyle = '#e8c85a';
     ctx.font = 'italic 17px Georgia, serif';
-    ctx.fillText('Click a glowing spot to walk over — or open your satchel below.', 64, 640);
+    ctx.fillText(`Next: ${nextStep(G)}`, 64, 640);
+    ctx.fillStyle = '#9a8a70';
     ctx.font = '14px Georgia, serif';
-    ctx.fillText('M mutes the sound · R starts again · click a line to read it faster', 64, 668);
+    ctx.fillText('Click a glowing spot to walk over — hover it to see what it is · M mutes the sound · R starts again', 64, 668);
     return;
   }
   ctx.fillStyle = '#e8c85a';
@@ -730,7 +794,7 @@ function drawSatchel(ctx, G) {
   ctx.fillText('SATCHEL', 60, 730);
   ctx.fillStyle = '#9a8a70';
   ctx.font = '13px Georgia, serif';
-  ctx.fillText('click an item to hold it up, click again to put it away', 60, 752);
+  ctx.fillText('click an item to read what it is for', 60, 752);
   s.inventory.forEach((item, i) => {
     const x = 330 + i * 84;
     const y = 710;
@@ -761,15 +825,24 @@ function drawSatchel(ctx, G) {
   ctx.textAlign = 'left';
 }
 
-function drawTopBar(ctx, s) {
+function drawTopBar(ctx, G) {
   // the win banner takes the top of the screen instead, once the lamp burns
+  const s = G.state;
   if (s.screen === 'won') return;
+  // three lines now: the title, the goal, and the next step — the
+  // objective stays in view at all times, never only in a line of
+  // dialogue the player might have skipped. The pill ends at y98, above
+  // the sea chart (y110) and clear of the hanging lantern.
   ctx.fillStyle = 'rgba(16, 12, 20, 0.72)';
-  rr(ctx, 40, 12, 560, 34, 10);
+  rr(ctx, 40, 12, 560, 86, 10);
   ctx.fill();
   ctx.fillStyle = '#e8c85a';
   ctx.font = 'bold 17px Georgia, serif';
   ctx.fillText('Tanjung Senja — the keeper’s last light', 56, 35);
+  ctx.fillStyle = '#ffe9a8';
+  ctx.font = 'italic 14px Georgia, serif';
+  ctx.fillText('Goal: light the lamp before dawn', 56, 58);
+  ctx.fillText(`Next: ${nextStep(G)}`, 56, 81);
   ctx.fillStyle = '#cbb98a';
   ctx.font = '14px Georgia, serif';
   ctx.textAlign = 'right';

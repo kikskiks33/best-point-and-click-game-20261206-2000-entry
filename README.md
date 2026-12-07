@@ -17,6 +17,8 @@ python3 -m http.server 8080 --directory game
 
 Or serve it with any static server from `game/`. No build step, no network: every file the game loads sits under `game/`. Click a glowing spot to walk over; click a satchel item to hold it up, then click a hotspot to use it there. `M` mutes the sound, `R` starts again after the lamp is lit.
 
+Everything in the room says what it is. Every hotspot wears its name beside its star, hovering one reads out what it is and what it is for, and the top of the screen always shows the goal — light the lamp before dawn — with the next step underneath it. Picking up a satchel item reads its description out loud, and Grandpa and Kopi remember what you have done. A player who has never played before should never have to guess what to click, or why.
+
 ## How it was made
 
 All art is drawn in code on a canvas — no borrowed images, no copied game. Sounds are synthesized with WebAudio. The four screenshots under `screenshots/` are real renders of this game's own code in headless Chrome, each from a `?shot=` state listed in `shots.json` (cover, cat, lamp, dawn). The game is finishable end to end: `?selftest=1` plays the whole puzzle through the game's own handlers and prints PASS/FAIL.
