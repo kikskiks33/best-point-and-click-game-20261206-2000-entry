@@ -107,6 +107,7 @@ export function render(ctx, G, t) {
   ctx.fillStyle = 'rgba(0,0,0,0.18)';
   ctx.fillRect(0, 460, SCENE_W, 10);
 
+  drawRoomDressing(ctx, s, t);
   drawDrawer(ctx, s);
   drawTable(ctx, s);
   drawHook(ctx, s);
@@ -142,6 +143,106 @@ export function render(ctx, G, t) {
   drawTopBar(ctx, s);
   drawCursorLabel(ctx, G);
   if (dawn) drawWinPanel(ctx, s);
+}
+
+function drawRoomDressing(ctx, s, t) {
+  // The wall between the door hook and the lamp was bare plaster, and the
+  // floor in front of the cat was bare boards — the middle of the room felt
+  // empty in the screenshots. Three quiet things fill it, all flat like the
+  // rest of the room: a framed sea chart, a ship's lantern hanging by the
+  // window, and a rug Kopi can sit on. None of them is a hotspot; they are
+  // just the room, so they are painted before the furniture goes on top.
+
+  // --- the sea chart, framed, on the wall ---
+  ctx.fillStyle = '#3a2a1a';
+  rr(ctx, 420, 110, 150, 140, 4);
+  ctx.fill();
+  ctx.fillStyle = '#c9b48a';
+  ctx.fillRect(428, 118, 134, 124);
+  // a bay, a dotted course, and the X where the rocks are
+  ctx.strokeStyle = '#6b4a30';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(432, 220);
+  ctx.quadraticCurveTo(470, 190, 488, 205);
+  ctx.quadraticCurveTo(510, 220, 540, 180);
+  ctx.lineTo(558, 160);
+  ctx.stroke();
+  ctx.strokeStyle = '#8a2f22';
+  ctx.setLineDash([3, 5]);
+  ctx.beginPath();
+  ctx.moveTo(440, 140);
+  ctx.lineTo(545, 215);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#8a2f22';
+  ctx.font = 'bold 14px Georgia, serif';
+  ctx.fillText('×', 542, 220);
+  // a little ship on the course
+  ctx.fillStyle = '#3a2a1a';
+  ctx.beginPath();
+  ctx.moveTo(486, 168);
+  ctx.lineTo(498, 168);
+  ctx.lineTo(494, 176);
+  ctx.lineTo(490, 176);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillRect(491, 156, 2, 12);
+  ctx.beginPath();
+  ctx.moveTo(493, 156);
+  ctx.lineTo(503, 164);
+  ctx.lineTo(493, 164);
+  ctx.closePath();
+  ctx.fill();
+
+  // --- the ship's lantern, hanging unlit by the window ---
+  // It hangs, it does not burn: the great lamp is the only light in this
+  // room, and nothing else should pretend to be one.
+  ctx.strokeStyle = '#2c2115';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(800, 0);
+  ctx.lineTo(800, 108);
+  ctx.stroke();
+  ctx.fillStyle = '#8a6d2f';
+  ctx.beginPath();
+  ctx.moveTo(788, 112);
+  ctx.lineTo(812, 112);
+  ctx.lineTo(806, 104);
+  ctx.lineTo(794, 104);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(216, 207, 168, 0.75)';
+  ctx.fillRect(788, 112, 24, 40);
+  ctx.strokeStyle = '#6b5220';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(788, 112, 24, 40);
+  ctx.fillStyle = '#8a6d2f';
+  ctx.fillRect(784, 152, 32, 6);
+  ctx.beginPath();
+  ctx.arc(800, 108, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // --- the rug: Kopi sits on it, Lina walks over it ---
+  ctx.fillStyle = '#6e2f26';
+  rr(ctx, 530, 545, 390, 53, 6);
+  ctx.fill();
+  ctx.strokeStyle = '#c9a227';
+  ctx.lineWidth = 3;
+  rr(ctx, 538, 551, 374, 41, 4);
+  ctx.stroke();
+  // a row of small diamonds down the middle
+  ctx.fillStyle = '#c9a227';
+  for (let i = 0; i < 5; i++) {
+    const dx = 590 + i * 70;
+    ctx.beginPath();
+    ctx.moveTo(dx, 563);
+    ctx.lineTo(dx + 8, 571);
+    ctx.lineTo(dx, 579);
+    ctx.lineTo(dx - 8, 571);
+    ctx.closePath();
+    ctx.fill();
+  }
 }
 
 function drawWindow(ctx, s, dawn, t) {
@@ -494,9 +595,12 @@ function drawHotspotGlints(ctx, G, t) {
     const isHover = s.hover === h.id;
     ctx.save();
     ctx.globalAlpha = isHover ? 1 : pulse;
-    // a small four-point star, so a hotspot reads as usable, not decoration
-    const gx = h.x;
-    const gy = h.y - h.r * 0.72;
+    // a small four-point star, so a hotspot reads as usable, not decoration.
+    // Each star sits ON the thing it marks (h.gx/h.gy): the old rule hung it
+    // above the hotspot's centre, which left stars floating in bare wall on
+    // the key, the matches, and the cat.
+    const gx = h.gx ?? h.x;
+    const gy = h.gy ?? (h.y - h.r * 0.72);
     const r = isHover ? 11 : 8;
     ctx.fillStyle = '#ffe9a8';
     ctx.beginPath();

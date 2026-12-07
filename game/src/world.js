@@ -26,6 +26,7 @@ export const HOTSPOTS = [
     id: 'lamp',
     name: 'the great lamp',
     x: 665, y: 285, r: 105,
+    gx: 665, gy: 205, // the star sits on the brass cap, not above the lamp
     verb: (G) => (G.state.selected ? `Use ${nameOf(G.state.selected)} on the lamp` : 'Look at the great lamp'),
     arrive(G) {
       const s = G.state;
@@ -85,6 +86,7 @@ export const HOTSPOTS = [
     id: 'drawer',
     name: 'the drawer',
     x: 185, y: 445, r: 72,
+    gx: 185, gy: 380, // on the brass handle of the top drawer
     verb: () => 'Open the drawer',
     arrive(G) {
       const s = G.state;
@@ -115,6 +117,7 @@ export const HOTSPOTS = [
     id: 'hook',
     name: 'the brass key',
     x: 350, y: 205, r: 42,
+    gx: 350, gy: 200, // on the peg the key hangs from
     verb: () => 'Take the brass key',
     hidden: (G) => G.state.flags.keyTaken,
     arrive(G) {
@@ -130,6 +133,7 @@ export const HOTSPOTS = [
     id: 'cat',
     name: 'Kopi the cat',
     x: 852, y: 528, r: 58,
+    gx: 866, gy: 512, // on Kopi herself — reads in both poses, curled and sitting
     verb: (G) => (G.state.flags.catPetted ? 'Pet Kopi again' : 'Pet Kopi'),
     arrive(G) {
       const s = G.state;
@@ -147,6 +151,7 @@ export const HOTSPOTS = [
     id: 'oilcan',
     name: 'the oil can',
     x: 812, y: 548, r: 40,
+    gx: 835, gy: 530, // middle of the can
     verb: () => 'Take the oil can',
     hidden: (G) => G.state.flags.oilTaken || !G.state.flags.catPetted,
     arrive(G) {
@@ -162,6 +167,7 @@ export const HOTSPOTS = [
     id: 'matches',
     name: 'the matches',
     x: 432, y: 448, r: 36,
+    gx: 437, gy: 459, // on the matchbox itself, not above the table
     verb: () => 'Take the matches',
     hidden: (G) => G.state.flags.matchesTaken,
     arrive(G) {
@@ -177,6 +183,7 @@ export const HOTSPOTS = [
     id: 'window',
     name: 'the window',
     x: 1085, y: 245, r: 115,
+    gx: 1085, gy: 235, // where the mullions cross
     verb: () => 'Look out to sea',
     arrive(G) {
       const s = G.state;
@@ -193,6 +200,7 @@ export const HOTSPOTS = [
     id: 'grandpa',
     name: 'Grandpa Darmo',
     x: 1080, y: 492, r: 72,
+    gx: 1080, gy: 438, // on the cap brim
     verb: () => 'Talk to Grandpa',
     arrive(G) {
       const s = G.state;
